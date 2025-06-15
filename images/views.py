@@ -42,8 +42,16 @@ class UploadImageView(generics.CreateAPIView):
         processed_image = preprocess_image(image_path)
 
         # Predict with single input
-        prediction = model.predict(processed_image)
-        pred_index = int(np.argmax(prediction))
+        try:
+            # Wrap prediction in try/except
+            prediction = model.predict(processed_image, verbose=0)  # Add verbose=0 to reduce outputs
+            pred_index = int(np.argmax(prediction))
+        except Exception as e:
+            # Log the specific error
+            print(f"Prediction error: {e}")
+            return Response({"error": f"Failed to make prediction: {str(e)}"}, 
+                            status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
         if not labels or str(pred_index) not in labels:
             return Response({"error": "Invalid prediction index or empty labels"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
         predicted_label = labels[str(pred_index)]
